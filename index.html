@@ -74,11 +74,6 @@
   <header class="bg-white border-b-2 border-gray-200 sticky top-0 z-50 px-4 py-3 flex justify-between items-center max-w-md mx-auto w-full">
     <div class="flex items-center gap-2">
       <span class="text-2xl font-black text-[#58cc02] tracking-wide">VocabKids</span>
-      <!-- Local Account Badge Switcher -->
-      <button id="header-profile-btn" class="flex items-center gap-1.5 bg-gray-100 border border-gray-200 px-2.5 py-1 rounded-full text-xs font-black text-gray-500 hover:bg-[#58cc02] hover:text-white hover:border-[#58cc02] transition-all cursor-pointer">
-        <i class="fa-solid fa-circle-user text-sm"></i>
-        <span id="active-profile-name">Default</span>
-      </button>
     </div>
     <div class="flex items-center gap-4">
       <div class="flex items-center gap-1 text-orange-500 font-black" title="连续打卡天数">
@@ -91,36 +86,6 @@
       </div>
     </div>
   </header>
-
-  <!-- Local Account Management Modal -->
-  <div id="account-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white border-2 border-b-4 border-gray-200 rounded-3xl w-full max-w-sm p-6 relative">
-      <button id="close-account-modal" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
-        <i class="fa-solid fa-times text-xl"></i>
-      </button>
-      
-      <h3 class="text-2xl font-black text-[#3c3c3c] mb-1 flex items-center gap-2">
-        <i class="fa-solid fa-user-gear text-[#58cc02]"></i> 角色管理
-      </h3>
-      <p class="text-xs text-gray-400 font-bold mb-4">切换角色以建立本地学习账号，打卡进度及词本互不影响。</p>
-      
-      <!-- Account List Container -->
-      <div id="account-list" class="space-y-2 max-h-48 overflow-y-auto mb-4 pr-1">
-        <!-- Loaded dynamically via JavaScript -->
-      </div>
-      
-      <!-- Add New Account Form -->
-      <div class="border-t border-gray-100 pt-4">
-        <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-1.5">新建角色账号</label>
-        <div class="flex gap-2">
-          <input id="new-account-input" type="text" maxlength="15" placeholder="输入孩子英文名/昵称..." class="flex-1 border-2 border-gray-200 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-[#58cc02] transition-colors" />
-          <button id="add-account-btn" class="bg-[#58cc02] text-white px-4 py-2 rounded-xl text-sm font-black btn-shadow-green transition-transform active:translate-y-1">
-            创建
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <!-- Main View Container -->
   <main class="flex-1 max-w-md w-full mx-auto px-4 py-3 flex flex-col justify-between mb-8">
@@ -290,77 +255,10 @@
       "ball": ["Let's play with a colorful soccer ball.", "The dog ran after the rolling ball.", "Throw the ball to me!"]
     };
 
-    // Local Profile and Account Manager (Allows separation of local kids' learning datasets)
-    const AccountManager = {
-      getMeta() {
-        let meta = localStorage.getItem('vocab_profiles_meta');
-        if (!meta) {
-          meta = {
-            accounts: ["Default"],
-            current: "Default"
-          };
-          localStorage.setItem('vocab_profiles_meta', JSON.stringify(meta));
-          
-          // Migrate old single account data gracefully if it exists
-          const legacyData = localStorage.getItem('vocab_pwa_v1');
-          if (legacyData) {
-            localStorage.setItem('vocab_pwa_v1_Default', legacyData);
-            localStorage.removeItem('vocab_pwa_v1');
-          }
-        } else {
-          meta = JSON.parse(meta);
-        }
-        return meta;
-      },
-      saveMeta(meta) {
-        localStorage.setItem('vocab_profiles_meta', JSON.stringify(meta));
-      },
-      getCurrentAccount() {
-        return this.getMeta().current;
-      },
-      getAccounts() {
-        return this.getMeta().accounts;
-      },
-      switchAccount(name) {
-        const meta = this.getMeta();
-        if (meta.accounts.includes(name)) {
-          meta.current = name;
-          this.saveMeta(meta);
-          return true;
-        }
-        return false;
-      },
-      addAccount(name) {
-        name = name.trim();
-        if (!name || name.length > 15) return false;
-        const meta = this.getMeta();
-        if (meta.accounts.includes(name)) return false;
-        meta.accounts.push(name);
-        meta.current = name;
-        this.saveMeta(meta);
-        return true;
-      },
-      deleteAccount(name) {
-        const meta = this.getMeta();
-        if (name === "Default") return false;
-        if (!meta.accounts.includes(name)) return false;
-        
-        meta.accounts = meta.accounts.filter(a => a !== name);
-        if (meta.current === name) {
-          meta.current = "Default";
-        }
-        this.saveMeta(meta);
-        localStorage.removeItem(`vocab_pwa_v1_${name}`);
-        return true;
-      }
-    };
-
-    // Client Storage Logic (Updated dynamically based on selected Account)
+    // Client Storage Logic
     const Storage = {
       get() {
-        const currentAccount = AccountManager.getCurrentAccount();
-        const storageKey = `vocab_pwa_v1_${currentAccount}`;
-        let data = localStorage.getItem(storageKey);
+        let data = localStorage.getItem('vocab_pwa_v1');
         if (!data) {
           data = {
             mastered: [],
@@ -374,7 +272,7 @@
             answers: {},
             apiCache: {}
           };
-          localStorage.setItem(storageKey, JSON.stringify(data));
+          localStorage.setItem('vocab_pwa_v1', JSON.stringify(data));
         } else {
           data = JSON.parse(data);
           if (!data.mastered) data.mastered = [];
@@ -391,9 +289,7 @@
         return data;
       },
       save(data) {
-        const currentAccount = AccountManager.getCurrentAccount();
-        const storageKey = `vocab_pwa_v1_${currentAccount}`;
-        localStorage.setItem(storageKey, JSON.stringify(data));
+        localStorage.setItem('vocab_pwa_v1', JSON.stringify(data));
       }
     };
 
@@ -614,6 +510,7 @@
       
       sentences.forEach(s => {
         const li = document.createElement('li');
+        // Elegant styling optimized to avoid scroll bars
         li.className = 'flex items-center gap-2.5 py-1 px-2.5 border-b border-gray-50 cursor-pointer hover:bg-gray-50 rounded-xl transition-all active:scale-[0.98]';
         const highlighted = s.replace(new RegExp(currentWord, 'gi'), '<strong class="text-[#58cc02] font-black">$&</strong>');
         li.innerHTML = `
@@ -983,95 +880,6 @@
       document.getElementById('wrong-counter').textContent = data.wrong.length || 0;
     }
 
-    // Local Account Management UI Controllers
-    function renderAccountList() {
-      const listContainer = document.getElementById('account-list');
-      listContainer.innerHTML = '';
-      
-      const meta = AccountManager.getMeta();
-      const current = meta.current;
-      const accounts = meta.accounts;
-      
-      accounts.forEach(acc => {
-        const isCurrent = acc === current;
-        const item = document.createElement('div');
-        item.className = `flex justify-between items-center p-2.5 rounded-xl border-2 transition-all ${isCurrent ? 'border-[#58cc02] bg-green-50/50' : 'border-gray-200 hover:border-gray-300'}`;
-        
-        item.innerHTML = `
-          <div class="flex items-center gap-2 cursor-pointer flex-1" onclick="switchActiveAccount('${acc}')">
-            <i class="fa-solid ${isCurrent ? 'fa-circle-check text-[#58cc02]' : 'fa-circle-user text-gray-400'} text-lg"></i>
-            <span class="font-black text-sm text-[#3c3c3c] ${isCurrent ? 'text-[#3b9c01]' : ''}">${acc}</span>
-          </div>
-          ${acc !== 'Default' ? `
-            <button onclick="deleteLocalAccount(event, '${acc}')" class="text-red-400 hover:text-red-600 p-1 transition-colors" title="删除角色">
-              <i class="fa-solid fa-trash-can text-sm"></i>
-            </button>
-          ` : ''}
-        `;
-        listContainer.appendChild(item);
-      });
-      
-      document.getElementById('active-profile-name').textContent = current;
-    }
-
-    window.switchActiveAccount = function(name) {
-      if (AccountManager.switchAccount(name)) {
-        document.getElementById('account-modal').classList.add('hidden');
-        initDailyWords();
-        updateCounters();
-        renderWordCard();
-        renderAccountList();
-      }
-    };
-
-    window.deleteLocalAccount = function(event, name) {
-      event.stopPropagation();
-      if (confirm(`确定要删除本地角色 "${name}" 吗？该角色的所有单词学习进度及错词本都会被永久清空。`)) {
-        if (AccountManager.deleteAccount(name)) {
-          initDailyWords();
-          updateCounters();
-          renderWordCard();
-          renderAccountList();
-        }
-      }
-    };
-
-    const profileBtn = document.getElementById('header-profile-btn');
-    const modal = document.getElementById('account-modal');
-    const closeModal = document.getElementById('close-account-modal');
-    const addBtn = document.getElementById('add-account-btn');
-    const newAccountInput = document.getElementById('new-account-input');
-    
-    profileBtn.addEventListener('click', () => {
-      renderAccountList();
-      modal.classList.remove('hidden');
-    });
-    
-    closeModal.addEventListener('click', () => {
-      modal.classList.add('hidden');
-    });
-    
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) {
-        modal.classList.add('hidden');
-      }
-    });
-    
-    addBtn.addEventListener('click', () => {
-      const name = newAccountInput.value.trim();
-      if (!name) return;
-      if (AccountManager.addAccount(name)) {
-        newAccountInput.value = '';
-        initDailyWords();
-        updateCounters();
-        renderWordCard();
-        renderAccountList();
-        modal.classList.add('hidden');
-      } else {
-        alert('该角色已存在，或者角色名过长、不符合要求。');
-      }
-    });
-
     // Keyboard Shortcuts for Desktop Access
     window.addEventListener('keydown', (e) => {
       const data = Storage.get();
@@ -1099,7 +907,6 @@
 
     // Main App Bootloader
     window.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('active-profile-name').textContent = AccountManager.getCurrentAccount();
       initDailyWords();
       setupTabs();
       updateCounters();
