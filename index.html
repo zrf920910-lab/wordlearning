@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>VocabKids - Primary School English Vocabulary PWA</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <!-- Google Font: Nunito (Duolingo Style) -->
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <!-- Embedded PWA Manifest -->
+  <link rel="manifest" href='data:application/json,{"name":"Primary School English","short_name":"VocabPWA","start_url":".","display":"standalone","background_color":"%23f7f7f7","theme_color":"%2358cc02","icons":[{"src":"data:image/svg%2Bxml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22 fill=%22%2358cc02%22><circle cx=%2250%22 cy=%2250%22 r=%2248%22/><text x=%2250%22 y=%2260%22 font-size=%2235%22 font-weight=%22bold%22 fill=%22white%22 text-anchor=%22middle%22>A</text></svg>","sizes":"192x192","type":"image/svg%2Bxml"}]}' />
+  <meta name="theme-color" content="#58cc02">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  
+  <style>
+    body {
+      font-family: 'Nunito', sans-serif;
+      touch-action: pan-y;
+    }
+    /* 3D Duolingo Button Shadow Styles */
+    .btn-shadow-green {
+      box-shadow: 0 4px 0 #3b9c01;
+    }
+    .btn-shadow-green:active {
+      transform: translateY(4px);
+      box-shadow: 0 0px 0 #3b9c01;
+    }
+    .btn-shadow-red {
+      box-shadow: 0 4px 0 #ea2b2b;
+    }
+    .btn-shadow-red:active {
+      transform: translateY(4px);
+      box-shadow: 0 0px 0 #ea2b2b;
+    }
+    .btn-shadow-blue {
+      box-shadow: 0 4px 0 #1890cf;
+    }
+    .btn-shadow-blue:active {
+      transform: translateY(4px);
+      box-shadow: 0 0px 0 #1890cf;
+    }
+    .btn-shadow-gray {
+      box-shadow: 0 4px 0 #afafaf;
+    }
+    .btn-shadow-gray:active {
+      transform: translateY(4px);
+      box-shadow: 0 0px 0 #afafaf;
+    }
+    /* Card swipe and transition animations */
+    .card-swipe {
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.15), opacity 0.3s, border-color 0.3s;
+    }
+    /* Shimmer Loader Effect */
+    .shimmer {
+      background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+      background-size: 200% 100%;
+      animation: loading-shimmer 1.5s infinite;
+    }
+    @keyframes loading-shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+  </style>
+</head>
+<body class="bg-[#f7f7f7] text-[#3c3c3c] min-h-screen flex flex-col select-none overflow-x-hidden pb-16">
+
+  <!-- Header Section -->
+  <header class="bg-white border-b-2 border-gray-200 sticky top-0 z-50 px-4 py-3 flex justify-between items-center max-w-md mx-auto w-full">
+    <div class="flex items-center gap-2">
+      <span class="text-2xl font-black text-[#58cc02] tracking-wide">VocabKids</span>
+      <!-- Local Account Badge Switcher -->
+      <button id="header-profile-btn" class="flex items-center gap-1.5 bg-gray-100 border border-gray-200 px-2.5 py-1 rounded-full text-xs font-black text-gray-500 hover:bg-[#58cc02] hover:text-white hover:border-[#58cc02] transition-all cursor-pointer">
+        <i class="fa-solid fa-circle-user text-sm"></i>
+        <span id="active-profile-name">Default</span>
+      </button>
+    </div>
+    <div class="flex items-center gap-4">
+      <div class="flex items-center gap-1 text-orange-500 font-black" title="连续打卡天数">
+        <i class="fa-solid fa-fire text-xl animate-bounce"></i>
+        <span id="streak-counter" class="text-lg">0</span>
+      </div>
+      <div class="flex items-center gap-1 text-red-500 font-black" title="错词数">
+        <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+        <span id="wrong-counter" class="text-lg">0</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Local Account Management Modal -->
+  <div id="account-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white border-2 border-b-4 border-gray-200 rounded-3xl w-full max-w-sm p-6 relative">
+      <button id="close-account-modal" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+        <i class="fa-solid fa-times text-xl"></i>
+      </button>
+      
+      <h3 class="text-2xl font-black text-[#3c3c3c] mb-1 flex items-center gap-2">
+        <i class="fa-solid fa-user-gear text-[#58cc02]"></i> 角色管理
+      </h3>
+      <p class="text-xs text-gray-400 font-bold mb-4">切换角色以建立本地学习账号，打卡进度及词本互不影响。</p>
+      
+      <!-- Account List Container -->
+      <div id="account-list" class="space-y-2 max-h-48 overflow-y-auto mb-4 pr-1">
+        <!-- Loaded dynamically via JavaScript -->
+      </div>
+      
+      <!-- Add New Account Form -->
+      <div class="border-t border-gray-100 pt-4">
+        <label class="block text-xs font-black text-gray-400 uppercase tracking-widest mb-1.5">新建角色账号</label>
+        <div class="flex gap-2">
+          <input id="new-account-input" type="text" maxlength="15" placeholder="输入孩子英文名/昵称..." class="flex-1 border-2 border-gray-200 rounded-xl px-3 py-2 text-sm font-bold focus:outline-none focus:border-[#58cc02] transition-colors" />
+          <button id="add-account-btn" class="bg-[#58cc02] text-white px-4 py-2 rounded-xl text-sm font-black btn-shadow-green transition-transform active:translate-y-1">
+            创建
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main View Container -->
+  <main class="flex-1 max-w-md w-full mx-auto px-4 py-3 flex flex-col justify-between mb-8">
+    
+    <!-- SECTION 1: STUDY SCREEN -->
+    <section id="screen-study" class="flex-1 flex flex-col justify-between h-full">
+      <!-- Session Progress Indicator -->
+      <div class="w-full flex items-center gap-3 mb-3">
+        <div class="flex-1 bg-gray-200 rounded-full h-4 overflow-hidden border border-gray-300">
+          <div id="study-progress-bar" class="bg-[#58cc02] h-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <span id="study-progress-text" class="text-sm font-black text-gray-500">0/10</span>
+      </div>
+
+      <!-- Word Card Wrapper -->
+      <div class="flex-1 flex items-center justify-center py-1 relative min-h-[460px]">
+        
+        <!-- Loading overlay inside word card -->
+        <div id="card-loader" class="absolute inset-0 bg-white/90 backdrop-blur-sm z-30 rounded-3xl flex flex-col items-center justify-center gap-4 hidden">
+          <div class="w-12 h-12 border-4 border-[#58cc02] border-t-transparent rounded-full animate-spin"></div>
+          <span class="text-gray-500 font-bold">获取单词数据中...</span>
+        </div>
+
+        <!-- The Word Card (Optimized Height, Spacious Layout, No Overflow Scroll) -->
+        <div id="word-card" class="card-swipe w-full h-[540px] max-h-[580px] bg-white border-2 border-b-4 border-gray-200 rounded-3xl p-5 shadow-md flex flex-col justify-between cursor-grab active:cursor-grabbing">
+          
+          <!-- Image Section (Enlarged) -->
+          <div class="relative w-full h-56 bg-gray-100 rounded-2xl overflow-hidden border border-gray-200 mb-4 flex-shrink-0">
+            <img id="word-img" src="" alt="Word Visual Representation" class="w-full h-full object-cover" />
+            <div id="word-img-shimmer" class="shimmer absolute inset-0 w-full h-full z-10"></div>
+          </div>
+
+          <!-- Vocabulary and Audio Control (Enlarged Texts) -->
+          <div class="flex justify-between items-center mb-4 flex-shrink-0">
+            <div class="flex-1 pr-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 id="word-title" class="text-5xl font-black tracking-tight text-[#3c3c3c]">Apple</h1>
+                <span id="word-part-of-speech" class="text-xs font-black uppercase tracking-wider bg-gray-100 border border-gray-200 px-2.5 py-0.5 rounded-full text-gray-500">Noun</span>
+              </div>
+              <p id="word-definition" class="text-base text-gray-500 font-bold mt-1.5 leading-snug">A delicious English word.</p>
+            </div>
+            <button id="audio-btn" class="w-16 h-16 bg-[#1cb0f6] text-white rounded-full flex items-center justify-center btn-shadow-blue transition-transform hover:scale-105 flex-shrink-0" title="播放发音">
+              <i class="fa-solid fa-volume-high text-3xl"></i>
+            </button>
+          </div>
+
+          <!-- Example Sentences Section (Structured compactly to show all at once) -->
+          <div class="flex-1 mb-1 border-t border-gray-100 pt-3 overflow-hidden flex flex-col justify-center">
+            <h2 class="text-xs font-black text-gray-400 uppercase tracking-widest mb-2 flex-shrink-0">经典例句 / Examples (点击发音)</h2>
+            <ul id="word-sentences" class="space-y-2 text-sm font-bold text-gray-600 flex-1 flex flex-col justify-around">
+              <!-- Content loaded via script -->
+            </ul>
+          </div>
+        </div>
+
+        <!-- Completion / Celebration Deck -->
+        <div id="completed-card" class="w-full bg-white border-2 border-b-4 border-gray-200 rounded-3xl p-8 shadow-md flex flex-col items-center justify-center text-center h-[540px] max-h-[580px] hidden">
+          <div class="w-24 h-24 bg-yellow-100 rounded-full flex items-center justify-center mb-6 animate-pulse">
+            <i class="fa-solid fa-trophy text-5xl text-yellow-500"></i>
+          </div>
+          <h2 class="text-3xl font-black text-[#58cc02] mb-2">打卡成功！</h2>
+          <p class="text-gray-500 mb-6 font-bold">你已经完成今日学习目标，继续坚持吧！</p>
+          <div class="bg-gray-50 rounded-2xl p-4 border-2 border-gray-200 w-full mb-6">
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <span class="block text-xs font-black text-gray-400 uppercase">今日学习</span>
+                <span class="text-2xl font-black text-[#3c3c3c]">10 词</span>
+              </div>
+              <div>
+                <span class="block text-xs font-black text-gray-400 uppercase">连续学习</span>
+                <span class="text-2xl font-black text-orange-500"><i class="fa-solid fa-fire"></i> <span id="summary-streak">0</span> 天</span>
+              </div>
+            </div>
+          </div>
+          <button id="restart-btn" class="w-full bg-[#58cc02] text-white font-extrabold py-3.5 px-6 rounded-2xl btn-shadow-green transition-transform">
+            继续学习（额外练习）
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Left / Right Control Buttons -->
+      <div id="action-buttons-container" class="grid grid-cols-2 gap-4 mt-3">
+        <button id="btn-dont-know" class="bg-[#ff4b4b] text-white font-extrabold py-4 px-6 rounded-2xl btn-shadow-red flex items-center justify-center gap-2 text-lg">
+          <i class="fa-solid fa-circle-xmark text-xl"></i> 不认识 (Left)
+        </button>
+        <button id="btn-know" class="bg-[#58cc02] text-white font-extrabold py-4 px-6 rounded-2xl btn-shadow-green flex items-center justify-center gap-2 text-lg">
+          <i class="fa-solid fa-circle-check text-xl"></i> 认识 (Right)
+        </button>
+      </div>
+    </section>
+
+    <!-- SECTION 2: WRONG WORDS SCREEN -->
+    <section id="screen-wrong" class="hidden flex-1 flex flex-col">
+      <div class="mb-4">
+        <h2 class="text-2xl font-black text-red-500"><i class="fa-solid fa-circle-xmark mr-1"></i> 我的错词本</h2>
+        <p class="text-sm text-gray-500 font-bold">需要练习 3 次正确的错词，将优先在下一次打卡时出现。</p>
+      </div>
+      <div id="wrong-list-container" class="flex-1 space-y-3 overflow-y-auto max-h-[500px] pr-1">
+        <!-- Content loaded via script -->
+      </div>
+    </section>
+
+    <!-- SECTION 3: MASTERED SCREEN -->
+    <section id="screen-mastered" class="hidden flex-1 flex flex-col">
+      <div class="mb-4">
+        <h2 class="text-2xl font-black text-[#58cc02]"><i class="fa-solid fa-award mr-1"></i> 已掌握单词</h2>
+        <p class="text-sm text-gray-500 font-bold">完美记住了这些词汇，做得太棒了！</p>
+      </div>
+      <div id="mastered-list-container" class="flex-1 space-y-3 overflow-y-auto max-h-[500px] pr-1">
+        <!-- Content loaded via script -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Navigation Bar -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t-2 border-gray-200 z-50">
+    <div class="max-w-md mx-auto grid grid-cols-3 h-16">
+      <button id="nav-study" class="flex flex-col items-center justify-center text-[#58cc02] font-black transition-colors">
+        <i class="fa-solid fa-book-open text-xl mb-1"></i>
+        <span class="text-xs">学习打卡</span>
+      </button>
+      <button id="nav-wrong" class="flex flex-col items-center justify-center text-gray-400 font-bold transition-colors">
+        <i class="fa-solid fa-triangle-exclamation text-xl mb-1"></i>
+        <span class="text-xs">错词本</span>
+      </button>
+      <button id="nav-mastered" class="flex flex-col items-center justify-center text-gray-400 font-bold transition-colors">
+        <i class="fa-solid fa-award text-xl mb-1"></i>
+        <span class="text-xs">已掌握</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // Primary School English Vocabulary Database
+    const WORD_BANK = {
+      "apple": ["I like to eat a red apple.", "An apple a day keeps the doctor away.", "This apple is sweet and juicy."],
+      "banana": ["The monkey is eating a yellow banana.", "I like banana milkshakes.", "Bananas grow on big trees."],
+      "cat": ["My cat likes to sleep all day.", "The small cat is playing with a ball.", "I have a cute white cat."],
+      "dog": ["The dog is barking at the postman.", "I take my dog for a walk every day.", "He has a friendly pet dog."],
+      "elephant": ["An elephant is a very big animal.", "We saw an elephant at the zoo today.", "The elephant has a very long nose."],
+      "family": ["I love my family very much.", "We have a big family dinner on Sundays.", "My family went to the green park today."],
+      "happy": ["The children are very happy today.", "She had a happy smile on her face.", "We sing a happy song together."],
+      "house": ["This is my beautiful house.", "Our house has a red roof.", "Come into my house and let's play."],
+      "orange": ["An orange is round and orange in color.", "I like drinking fresh orange juice.", "Peel the orange before eating it."],
+      "sun": ["The sun is shining brightly today.", "The sun rises in the east.", "We wear hats to block the hot sun."],
+      "water": ["Please drink a cup of fresh water.", "Fish live under the blue water.", "Plants need water to grow tall."],
+      "book": ["I love reading this interesting book.", "Put your English book in your schoolbag.", "There are many pictures in this book."],
+      "school": ["We walk to school every morning.", "Our school has a big playground.", "My teacher is very nice at school."],
+      "friend": ["She is my best friend at school.", "Friends like to share their toys.", "We play games together with our friends."],
+      "rabbit": ["A rabbit has long ears and a soft tail.", "The cute rabbit is jumping on the grass.", "Rabbits like to eat fresh carrots."],
+      "milk": ["Drinking milk makes your bones strong.", "I have milk and bread for breakfast.", "The cat is drinking a bowl of warm milk."],
+      "bird": ["A beautiful bird is singing in the tree.", "The blue bird can fly high in the sky.", "Birds build nests in the spring."],
+      "tree": ["There are red apples on the tall tree.", "We can sit under the shade of the tree.", "The tree leaves turn yellow in autumn."],
+      "fish": ["Goldfish can swim fast in the water.", "My brother has three pet fish.", "Do not touch the fish tank."],
+      "jump": ["Kangaroos can jump very high.", "Let's jump up and down together.", "The frog jumped into the pond."],
+      "sleep": ["It is late, time to go to sleep.", "The baby is fast asleep in the bed.", "Cats like to sleep in warm places."],
+      "smile": ["A friendly smile makes everyone happy.", "Always keep a big smile on your face.", "She smiled at me when we met."],
+      "pencil": ["Use a sharp pencil to draw a picture.", "I lost my favorite blue pencil.", "Can I borrow your pencil, please?"],
+      "flower": ["This beautiful flower smells sweet.", "Bees fly from flower to flower.", "I picked a red flower for my mother."],
+      "sweet": ["This strawberry cake is very sweet.", "Honey is a natural sweet food.", "Do not eat too many sweet candies."],
+      "toy": ["The toy car moves very fast.", "Please put your toys in the toy box.", "My favorite toy is a cute teddy bear."],
+      "rain": ["We need an umbrella in the heavy rain.", "I like the sound of rain falling.", "The flowers grow after the cool rain."],
+      "star": ["Look at the bright star in the night sky.", "The teacher put a gold star on my homework.", "Stars are shining far away in space."],
+      "cake": ["We had a delicious chocolate cake for my birthday.", "Mom is baking a sweet strawberry cake.", "Would you like a piece of cake?"],
+      "ball": ["Let's play with a colorful soccer ball.", "The dog ran after the rolling ball.", "Throw the ball to me!"]
+    };
+
+    // Local Profile and Account Manager (Allows separation of local kids' learning datasets)
+    const AccountManager = {
+      getMeta() {
+        let meta = localStorage.getItem('vocab_profiles_meta');
+        if (!meta) {
+          meta = {
+            accounts: ["Default"],
+            current: "Default"
+          };
+          localStorage.setItem('vocab_profiles_meta', JSON.stringify(meta));
+          
+          // Migrate old single account data gracefully if it exists
+          const legacyData = localStorage.getItem('vocab_pwa_v1');
+          if (legacyData) {
+            localStorage.setItem('vocab_pwa_v1_Default', legacyData);
+            localStorage.removeItem('vocab_pwa_v1');
+          }
+        } else {
+          meta = JSON.parse(meta);
+        }
+        return meta;
+      },
+      saveMeta(meta) {
+        localStorage.setItem('vocab_profiles_meta', JSON.stringify(meta));
+      },
+      getCurrentAccount() {
+        return this.getMeta().current;
+      },
+      getAccounts() {
+        return this.getMeta().accounts;
+      },
+      switchAccount(name) {
+        const meta = this.getMeta();
+        if (meta.accounts.includes(name)) {
+          meta.current = name;
+          this.saveMeta(meta);
+          return true;
+        }
+        return false;
+      },
+      addAccount(name) {
+        name = name.trim();
+        if (!name || name.length > 15) return false;
+        const meta = this.getMeta();
+        if (meta.accounts.includes(name)) return false;
+        meta.accounts.push(name);
+        meta.current = name;
+        this.saveMeta(meta);
+        return true;
+      },
+      deleteAccount(name) {
+        const meta = this.getMeta();
+        if (name === "Default") return false;
+        if (!meta.accounts.includes(name)) return false;
+        
+        meta.accounts = meta.accounts.filter(a => a !== name);
+        if (meta.current === name) {
+          meta.current = "Default";
+        }
+        this.saveMeta(meta);
+        localStorage.removeItem(`vocab_pwa_v1_${name}`);
+        return true;
+      }
+    };
+
+    // Client Storage Logic (Updated dynamically based on selected Account)
+    const Storage = {
+      get() {
+        const currentAccount = AccountManager.getCurrentAccount();
+        const storageKey = `vocab_pwa_v1_${currentAccount}`;
+        let data = localStorage.getItem(storageKey);
+        if (!data) {
+          data = {
+            mastered: [],
+            wrong: [],
+            history: [],
+            streak: 0,
+            wordProgress: {},
+            todayWords: [],
+            todayDate: "",
+            currentIndex: 0,
+            answers: {},
+            apiCache: {}
+          };
+          localStorage.setItem(storageKey, JSON.stringify(data));
+        } else {
+          data = JSON.parse(data);
+          if (!data.mastered) data.mastered = [];
+          if (!data.wrong) data.wrong = [];
+          if (!data.history) data.history = [];
+          if (data.streak === undefined) data.streak = 0;
+          if (!data.wordProgress) data.wordProgress = {};
+          if (!data.todayWords) data.todayWords = [];
+          if (!data.todayDate) data.todayDate = "";
+          if (data.currentIndex === undefined) data.currentIndex = 0;
+          if (!data.answers) data.answers = {};
+          if (!data.apiCache) data.apiCache = {};
+        }
+        return data;
+      },
+      save(data) {
+        const currentAccount = AccountManager.getCurrentAccount();
+        const storageKey = `vocab_pwa_v1_${currentAccount}`;
+        localStorage.setItem(storageKey, JSON.stringify(data));
+      }
+    };
+
+    // Free Dictionary API Interface
+    async function fetchWordDetails(word) {
+      try {
+        const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+        if (!response.ok) throw new Error('API failed');
+        const data = await response.json();
+        const entry = data[0];
+        
+        let audioUrl = '';
+        if (entry.phonetics && entry.phonetics.length > 0) {
+          const phoneticWithAudio = entry.phonetics.find(p => p.audio && p.audio !== '');
+          if (phoneticWithAudio) {
+            audioUrl = phoneticWithAudio.audio;
+          }
+        }
+        
+        let definition = '';
+        let partOfSpeech = '';
+        if (entry.meanings && entry.meanings.length > 0) {
+          partOfSpeech = entry.meanings[0].partOfSpeech || '';
+          if (entry.meanings[0].definitions && entry.meanings[0].definitions.length > 0) {
+            definition = entry.meanings[0].definitions[0].definition || '';
+          }
+        }
+        
+        return { audio: audioUrl, definition, partOfSpeech };
+      } catch (e) {
+        return { audio: '', definition: 'A wonderful word to practice.', partOfSpeech: 'noun' };
+      }
+    }
+
+    // Load API word details, utilizing Cache for Offline support
+    async function getWordDetails(word) {
+      const data = Storage.get();
+      if (data.apiCache[word]) {
+        return data.apiCache[word];
+      }
+      showLoading(true);
+      const details = await fetchWordDetails(word);
+      showLoading(false);
+      
+      data.apiCache[word] = details;
+      Storage.save(data);
+      return details;
+    }
+
+    // Image Loader with Fallbacks (Unsplash Source, LoremFlickr, Styled SVG block)
+    function handleImageError(img, word) {
+      if (!img.dataset.fallbackCount) {
+        img.dataset.fallbackCount = "1";
+        img.src = `https://loremflickr.com/400/300/${word}`;
+      } else if (img.dataset.fallbackCount === "1") {
+        img.dataset.fallbackCount = "2";
+        img.src = `https://images.unsplash.com/photo-1545231027-63b3f16260d8?w=400&h=300&fit=crop`;
+      } else if (img.dataset.fallbackCount === "2") {
+        img.dataset.fallbackCount = "3";
+        img.src = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300" fill="%23e5e7eb"><rect width="100%" height="100%"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-size="24" font-family="Nunito, sans-serif" fill="%239ca3af" font-weight="bold">${word.toUpperCase()}</text></svg>`;
+      }
+    }
+
+    function showLoading(show) {
+      const loader = document.getElementById('card-loader');
+      if (show) loader.classList.remove('hidden');
+      else loader.classList.add('hidden');
+    }
+
+    // Highly Reliable Audio Player System (Combines Dictionary API, Google TTS, & Web Speech API fallback)
+    let currentAudio = null;
+    let currentActiveIcon = null;
+
+    function playAudio(text, preferredUrl, targetIconElement) {
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio = null;
+      }
+      
+      if (currentActiveIcon) {
+        currentActiveIcon.className = "fa-solid fa-circle-play text-base";
+        currentActiveIcon = null;
+      }
+      
+      const url = preferredUrl || `https://translate.google.com/translate_tts?ie=UTF-8&tl=en&client=tw-ob&q=${encodeURIComponent(text)}`;
+      currentAudio = new Audio(url);
+      
+      if (targetIconElement) {
+        currentActiveIcon = targetIconElement;
+        currentAudio.onplaying = () => {
+          targetIconElement.className = "fa-solid fa-volume-high text-base animate-pulse text-[#1cb0f6]";
+        };
+        currentAudio.onended = () => {
+          targetIconElement.className = "fa-solid fa-circle-play text-base";
+          currentActiveIcon = null;
+        };
+        currentAudio.onerror = () => {
+          targetIconElement.className = "fa-solid fa-circle-play text-base";
+          currentActiveIcon = null;
+          speakLocalTTS(text);
+        };
+      }
+      
+      currentAudio.play().catch(err => {
+        speakLocalTTS(text);
+      });
+    }
+
+    function speakLocalTTS(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        setTimeout(() => {
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = 'en-US';
+          const voices = window.speechSynthesis.getVoices();
+          const englishVoice = voices.find(v => v.lang.startsWith('en'));
+          if (englishVoice) {
+            utterance.voice = englishVoice;
+          }
+          window.speechSynthesis.speak(utterance);
+        }, 60);
+      }
+    }
+
+    // Daily Word Selection Mechanism (10 items / prioritizes wrong book)
+    function initDailyWords() {
+      const data = Storage.get();
+      const todayStr = new Date().toISOString().split('T')[0];
+      
+      if (data.todayDate !== todayStr || data.todayWords.length === 0) {
+        data.todayDate = todayStr;
+        data.currentIndex = 0;
+        data.answers = {};
+        
+        let candidates = [...data.wrong];
+        const allWords = Object.keys(WORD_BANK);
+        const unmastered = allWords.filter(w => !data.mastered.includes(w) && !data.wrong.includes(w));
+        
+        shuffleArray(unmastered);
+        candidates = candidates.concat(unmastered);
+        
+        const todayWords = candidates.slice(0, 10);
+        
+        if (todayWords.length < 10) {
+          const masteredToFill = data.mastered.filter(w => !todayWords.includes(w));
+          shuffleArray(masteredToFill);
+          todayWords.push(...masteredToFill.slice(0, 10 - todayWords.length));
+        }
+        
+        data.todayWords = todayWords.slice(0, 10);
+        
+        const yesterdayStr = getOffsetDate(-1);
+        if (!data.history.includes(yesterdayStr) && !data.history.includes(todayStr)) {
+          data.streak = 0;
+        }
+        
+        Storage.save(data);
+      }
+    }
+
+    function forceNewSession() {
+      const data = Storage.get();
+      data.currentIndex = 0;
+      data.answers = {};
+      
+      let candidates = [...data.wrong];
+      const allWords = Object.keys(WORD_BANK);
+      const unmastered = allWords.filter(w => !data.mastered.includes(w) && !data.wrong.includes(w));
+      
+      shuffleArray(unmastered);
+      candidates = candidates.concat(unmastered);
+      const todayWords = candidates.slice(0, 10);
+      
+      if (todayWords.length < 10) {
+        const masteredToFill = data.mastered.filter(w => !todayWords.includes(w));
+        shuffleArray(masteredToFill);
+        todayWords.push(...masteredToFill.slice(0, 10 - todayWords.length));
+      }
+      
+      data.todayWords = todayWords.slice(0, 10);
+      Storage.save(data);
+      
+      updateCounters();
+      renderWordCard();
+    }
+
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+    }
+
+    function getOffsetDate(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split('T')[0];
+    }
+
+    // UI Rendering Logic for Study Session
+    const card = document.getElementById('word-card');
+    
+    function renderWordCard() {
+      const data = Storage.get();
+      
+      if (data.currentIndex >= data.todayWords.length) {
+        showCompletedView();
+        return;
+      }
+      
+      const currentWord = data.todayWords[data.currentIndex];
+      
+      document.getElementById('word-title').textContent = currentWord;
+      
+      const sentencesList = document.getElementById('word-sentences');
+      sentencesList.innerHTML = '';
+      const sentences = WORD_BANK[currentWord] || ["I study English.", "Learning is fun.", "This is a word."];
+      
+      sentences.forEach(s => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center gap-2.5 py-1 px-2.5 border-b border-gray-50 cursor-pointer hover:bg-gray-50 rounded-xl transition-all active:scale-[0.98]';
+        const highlighted = s.replace(new RegExp(currentWord, 'gi'), '<strong class="text-[#58cc02] font-black">$&</strong>');
+        li.innerHTML = `
+          <button class="text-[#1cb0f6] flex-shrink-0 flex items-center justify-center" aria-label="播放例句发音">
+            <i class="fa-solid fa-circle-play text-base"></i>
+          </button>
+          <span class="flex-1 leading-normal text-sm md:text-base">${highlighted}</span>
+        `;
+        
+        li.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const targetIcon = li.querySelector('button i');
+          playAudio(s, null, targetIcon);
+        });
+        sentencesList.appendChild(li);
+      });
+      
+      const progressPercent = (data.currentIndex / data.todayWords.length) * 100;
+      document.getElementById('study-progress-bar').style.width = `${progressPercent}%`;
+      document.getElementById('study-progress-text').textContent = `${data.currentIndex}/${data.todayWords.length}`;
+      
+      getWordDetails(currentWord).then(details => {
+        document.getElementById('word-part-of-speech').textContent = details.partOfSpeech || 'Word';
+        document.getElementById('word-definition').textContent = details.definition || 'A helpful English word.';
+        
+        const imgElement = document.getElementById('word-img');
+        const shimmer = document.getElementById('word-img-shimmer');
+        shimmer.style.display = 'block';
+        imgElement.removeAttribute('data-fallback-count');
+        imgElement.src = `https://source.unsplash.com/400x300/?${currentWord}`;
+        
+        imgElement.onload = () => {
+          shimmer.style.display = 'none';
+        };
+        imgElement.onerror = () => {
+          handleImageError(imgElement, currentWord);
+        };
+        
+        const audioBtn = document.getElementById('audio-btn');
+        const mainIcon = audioBtn.querySelector('i');
+        
+        audioBtn.onclick = () => {
+          playAudio(currentWord, details.audio, mainIcon);
+        };
+        
+        playAudio(currentWord, details.audio, mainIcon);
+      });
+      
+      // Card transition animation
+      card.style.transition = 'none';
+      card.style.opacity = '0';
+      card.style.transform = 'scale(0.95) translateY(20px)';
+      card.style.borderColor = '#e5e7eb';
+      card.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1)';
+      
+      card.offsetHeight; // force reflow
+      
+      card.style.transition = 'transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.15), opacity 0.3s';
+      card.style.opacity = '1';
+      card.style.transform = 'none';
+      
+      document.getElementById('word-card').classList.remove('hidden');
+      document.getElementById('completed-card').classList.add('hidden');
+      document.getElementById('action-buttons-container').classList.remove('hidden');
+    }
+
+    function handleAnswer(isKnown) {
+      card.style.transition = 'transform 0.25s ease-out, opacity 0.25s';
+      if (isKnown) {
+        card.style.transform = 'translateX(150%) rotate(30deg)';
+      } else {
+        card.style.transform = 'translateX(-150%) rotate(-30deg)';
+      }
+      card.style.opacity = '0';
+      
+      setTimeout(() => {
+        processAnswerState(isKnown);
+      }, 250);
+    }
+
+    function processAnswerState(isKnown) {
+      const data = Storage.get();
+      const currentWord = data.todayWords[data.currentIndex];
+      
+      data.answers[currentWord] = isKnown ? '✔' : '❌';
+      
+      if (!data.wordProgress[currentWord]) {
+        data.wordProgress[currentWord] = { correctCount: 0 };
+      }
+      
+      if (isKnown) {
+        data.wordProgress[currentWord].correctCount += 1;
+        if (data.wordProgress[currentWord].correctCount >= 3) {
+          if (!data.mastered.includes(currentWord)) {
+            data.mastered.push(currentWord);
+          }
+          data.wrong = data.wrong.filter(w => w !== currentWord);
+        }
+      } else {
+        data.wordProgress[currentWord].correctCount = 0;
+        if (!data.wrong.includes(currentWord)) {
+          data.wrong.push(currentWord);
+        }
+        data.mastered = data.mastered.filter(w => w !== currentWord);
+      }
+      
+      data.currentIndex += 1;
+      Storage.save(data);
+      
+      updateCounters();
+      renderWordCard();
+    }
+
+    function showCompletedView() {
+      document.getElementById('word-card').classList.add('hidden');
+      document.getElementById('action-buttons-container').classList.add('hidden');
+      
+      const completedCard = document.getElementById('completed-card');
+      completedCard.classList.remove('hidden');
+      
+      completeToday();
+      
+      const data = Storage.get();
+      document.getElementById('summary-streak').textContent = data.streak;
+      document.getElementById('study-progress-bar').style.width = '100%';
+      document.getElementById('study-progress-text').textContent = '10/10';
+    }
+
+    function completeToday() {
+      const data = Storage.get();
+      const todayStr = new Date().toISOString().split('T')[0];
+      
+      if (!data.history.includes(todayStr)) {
+        data.history.push(todayStr);
+        const yesterdayStr = getOffsetDate(-1);
+        if (data.history.includes(yesterdayStr) || data.streak === 0) {
+          data.streak += 1;
+        } else {
+          data.streak = 1;
+        }
+        Storage.save(data);
+        triggerConfetti();
+      }
+    }
+
+    function triggerConfetti() {
+      if (typeof confetti === 'function') {
+        confetti({
+          particleCount: 150,
+          spread: 80,
+          origin: { y: 0.6 }
+        });
+      }
+    }
+
+    // Swipe Physics (Tinder/Duolingo style pointer interaction)
+    let startX = 0;
+    let currentX = 0;
+    let isDragging = false;
+
+    card.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button') || e.target.closest('a') || e.target.closest('li')) {
+        return;
+      }
+      const data = Storage.get();
+      if (data.currentIndex >= data.todayWords.length) return;
+      
+      startX = e.clientX;
+      currentX = e.clientX;
+      isDragging = true;
+      card.style.transition = 'none';
+      card.setPointerCapture(e.pointerId);
+    });
+
+    card.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      currentX = e.clientX;
+      const diffX = currentX - startX;
+      
+      const rotate = diffX * 0.08; 
+      card.style.transform = `translateX(${diffX}px) rotate(${rotate}deg)`;
+      
+      if (diffX > 40) {
+        card.style.borderColor = '#58cc02';
+        card.style.boxShadow = '0 10px 15px -3px rgba(88, 204, 2, 0.2)';
+      } else if (diffX < -40) {
+        card.style.borderColor = '#ff4b4b';
+        card.style.boxShadow = '0 10px 15px -3px rgba(255, 75, 75, 0.2)';
+      } else {
+        card.style.borderColor = '#e5e7eb';
+        card.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1)';
+      }
+    });
+
+    card.addEventListener('pointerup', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      card.releasePointerCapture(e.pointerId);
+      card.style.transition = 'transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.2), border-color 0.3s, box-shadow 0.3s';
+      
+      const diffX = currentX - startX;
+      if (diffX > 120) {
+        card.style.transform = 'translateX(200%) rotate(45deg)';
+        card.style.opacity = '0';
+        setTimeout(() => {
+          processAnswerState(true);
+        }, 200);
+      } else if (diffX < -120) {
+        card.style.transform = 'translateX(-200%) rotate(-45deg)';
+        card.style.opacity = '0';
+        setTimeout(() => {
+          processAnswerState(false);
+        }, 200);
+      } else {
+        card.style.transform = 'none';
+        card.style.borderColor = '#e5e7eb';
+        card.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1)';
+      }
+    });
+
+    card.addEventListener('pointercancel', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      card.style.transition = 'transform 0.3s, border-color 0.3s, box-shadow 0.3s';
+      card.style.transform = 'none';
+      card.style.borderColor = '#e5e7eb';
+    });
+
+    // Navigation and Tab Setup
+    function setupTabs() {
+      const navStudy = document.getElementById('nav-study');
+      const navWrong = document.getElementById('nav-wrong');
+      const navMastered = document.getElementById('nav-mastered');
+      
+      const screenStudy = document.getElementById('screen-study');
+      const screenWrong = document.getElementById('screen-wrong');
+      const screenMastered = document.getElementById('screen-mastered');
+      
+      function switchTab(activeNav, activeScreen) {
+        [navStudy, navWrong, navMastered].forEach(nav => {
+          nav.classList.remove('text-[#58cc02]', 'font-black');
+          nav.classList.add('text-gray-400', 'font-bold');
+        });
+        activeNav.classList.remove('text-gray-400', 'font-bold');
+        activeNav.classList.add('text-[#58cc02]', 'font-black');
+        
+        [screenStudy, screenWrong, screenMastered].forEach(screen => {
+          screen.classList.add('hidden');
+        });
+        activeScreen.classList.remove('hidden');
+        
+        if (activeScreen === screenStudy) {
+          renderWordCard();
+        } else if (activeScreen === screenWrong) {
+          renderWrongList();
+        } else if (activeScreen === screenMastered) {
+          renderMasteredList();
+        }
+      }
+      
+      navStudy.addEventListener('click', () => switchTab(navStudy, screenStudy));
+      navWrong.addEventListener('click', () => switchTab(navWrong, screenWrong));
+      navMastered.addEventListener('click', () => switchTab(navMastered, screenMastered));
+    }
+
+    // List Rendering (Wrong Words / Mastered Words)
+    function renderWrongList() {
+      const data = Storage.get();
+      const container = document.getElementById('wrong-list-container');
+      container.innerHTML = '';
+      
+      if (data.wrong.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-gray-400 font-medium">
+            <i class="fa-solid fa-circle-check text-5xl text-[#58cc02] mb-3"></i>
+            <p>暂无错词，你做得超级完美！</p>
+          </div>
+        `;
+        return;
+      }
+      
+      data.wrong.forEach(word => {
+        const cardEl = document.createElement('div');
+        cardEl.className = 'bg-white border-2 border-b-4 border-gray-200 rounded-2xl p-4 flex justify-between items-center shadow-sm';
+        
+        const progress = data.wordProgress[word] ? data.wordProgress[word].correctCount : 0;
+        const definition = data.apiCache[word]?.definition || '点击发音按钮聆听单词。';
+        
+        cardEl.innerHTML = `
+          <div class="flex-1 pr-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xl font-black text-[#3c3c3c]">${word}</span>
+              <span class="text-xs bg-red-100 text-red-500 font-extrabold px-2 py-0.5 rounded-full">需对 ${3 - progress} 次</span>
+            </div>
+            <p class="text-xs text-gray-400 mt-1 font-bold leading-tight">${definition}</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="playWordTTS('${word}', this)" class="w-10 h-10 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center hover:bg-blue-100 transition-colors">
+              <i class="fa-solid fa-circle-play text-base"></i>
+            </button>
+            <button onclick="removeWrongWord('${word}')" class="w-10 h-10 bg-red-50 text-red-500 rounded-full flex items-center justify-center hover:bg-red-100 transition-colors" title="移出错词">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        `;
+        container.appendChild(cardEl);
+      });
+    }
+
+    function renderMasteredList() {
+      const data = Storage.get();
+      const container = document.getElementById('mastered-list-container');
+      container.innerHTML = '';
+      
+      if (data.mastered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-gray-400 font-medium">
+            <i class="fa-solid fa-award text-5xl mb-3"></i>
+            <p>还没有掌握任何单词，继续加油哦！</p>
+          </div>
+        `;
+        return;
+      }
+      
+      data.mastered.forEach(word => {
+        const cardEl = document.createElement('div');
+        cardEl.className = 'bg-white border-2 border-b-4 border-gray-200 rounded-2xl p-4 flex justify-between items-center shadow-sm';
+        const definition = data.apiCache[word]?.definition || '完美掌握发音。';
+        
+        cardEl.innerHTML = `
+          <div class="flex-1 pr-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xl font-black text-[#3c3c3c]">${word}</span>
+              <span class="text-xs bg-green-100 text-green-600 font-extrabold px-2 py-0.5 rounded-full"><i class="fa-solid fa-check"></i> 已掌握</span>
+            </div>
+            <p class="text-xs text-gray-400 mt-1 font-bold leading-tight">${definition}</p>
+          </div>
+          <button onclick="playWordTTS('${word}', this)" class="w-10 h-10 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center hover:bg-blue-100 transition-colors">
+            <i class="fa-solid fa-circle-play text-base"></i>
+          </button>
+        `;
+        container.appendChild(cardEl);
+      });
+    }
+
+    function playWordTTS(word, btnElement) {
+      const data = Storage.get();
+      const cachedAudio = data.apiCache[word]?.audio || '';
+      const targetIcon = btnElement.querySelector('i');
+      playAudio(word, cachedAudio, targetIcon);
+    }
+
+    function removeWrongWord(word) {
+      const data = Storage.get();
+      data.wrong = data.wrong.filter(w => w !== word);
+      if (data.wordProgress[word]) {
+        data.wordProgress[word].correctCount = 0;
+      }
+      Storage.save(data);
+      updateCounters();
+      renderWrongList();
+    }
+
+    function updateCounters() {
+      const data = Storage.get();
+      document.getElementById('streak-counter').textContent = data.streak || 0;
+      document.getElementById('wrong-counter').textContent = data.wrong.length || 0;
+    }
+
+    // Local Account Management UI Controllers
+    function renderAccountList() {
+      const listContainer = document.getElementById('account-list');
+      listContainer.innerHTML = '';
+      
+      const meta = AccountManager.getMeta();
+      const current = meta.current;
+      const accounts = meta.accounts;
+      
+      accounts.forEach(acc => {
+        const isCurrent = acc === current;
+        const item = document.createElement('div');
+        item.className = `flex justify-between items-center p-2.5 rounded-xl border-2 transition-all ${isCurrent ? 'border-[#58cc02] bg-green-50/50' : 'border-gray-200 hover:border-gray-300'}`;
+        
+        item.innerHTML = `
+          <div class="flex items-center gap-2 cursor-pointer flex-1" onclick="switchActiveAccount('${acc}')">
+            <i class="fa-solid ${isCurrent ? 'fa-circle-check text-[#58cc02]' : 'fa-circle-user text-gray-400'} text-lg"></i>
+            <span class="font-black text-sm text-[#3c3c3c] ${isCurrent ? 'text-[#3b9c01]' : ''}">${acc}</span>
+          </div>
+          ${acc !== 'Default' ? `
+            <button onclick="deleteLocalAccount(event, '${acc}')" class="text-red-400 hover:text-red-600 p-1 transition-colors" title="删除角色">
+              <i class="fa-solid fa-trash-can text-sm"></i>
+            </button>
+          ` : ''}
+        `;
+        listContainer.appendChild(item);
+      });
+      
+      document.getElementById('active-profile-name').textContent = current;
+    }
+
+    window.switchActiveAccount = function(name) {
+      if (AccountManager.switchAccount(name)) {
+        document.getElementById('account-modal').classList.add('hidden');
+        initDailyWords();
+        updateCounters();
+        renderWordCard();
+        renderAccountList();
+      }
+    };
+
+    window.deleteLocalAccount = function(event, name) {
+      event.stopPropagation();
+      if (confirm(`确定要删除本地角色 "${name}" 吗？该角色的所有单词学习进度及错词本都会被永久清空。`)) {
+        if (AccountManager.deleteAccount(name)) {
+          initDailyWords();
+          updateCounters();
+          renderWordCard();
+          renderAccountList();
+        }
+      }
+    };
+
+    const profileBtn = document.getElementById('header-profile-btn');
+    const modal = document.getElementById('account-modal');
+    const closeModal = document.getElementById('close-account-modal');
+    const addBtn = document.getElementById('add-account-btn');
+    const newAccountInput = document.getElementById('new-account-input');
+    
+    profileBtn.addEventListener('click', () => {
+      renderAccountList();
+      modal.classList.remove('hidden');
+    });
+    
+    closeModal.addEventListener('click', () => {
+      modal.classList.add('hidden');
+    });
+    
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.classList.add('hidden');
+      }
+    });
+    
+    addBtn.addEventListener('click', () => {
+      const name = newAccountInput.value.trim();
+      if (!name) return;
+      if (AccountManager.addAccount(name)) {
+        newAccountInput.value = '';
+        initDailyWords();
+        updateCounters();
+        renderWordCard();
+        renderAccountList();
+        modal.classList.add('hidden');
+      } else {
+        alert('该角色已存在，或者角色名过长、不符合要求。');
+      }
+    });
+
+    // Keyboard Shortcuts for Desktop Access
+    window.addEventListener('keydown', (e) => {
+      const data = Storage.get();
+      if (document.getElementById('screen-study').classList.contains('hidden')) return;
+      if (data.currentIndex >= data.todayWords.length) return;
+      
+      if (e.key === 'ArrowLeft') {
+        handleAnswer(false);
+      } else if (e.key === 'ArrowRight') {
+        handleAnswer(true);
+      } else if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        const currentWord = data.todayWords[data.currentIndex];
+        const details = data.apiCache[currentWord];
+        const audioBtn = document.getElementById('audio-btn');
+        const mainIcon = audioBtn.querySelector('i');
+        playAudio(currentWord, details ? details.audio : null, mainIcon);
+      }
+    });
+
+    // Control triggers
+    document.getElementById('btn-dont-know').addEventListener('click', () => handleAnswer(false));
+    document.getElementById('btn-know').addEventListener('click', () => handleAnswer(true));
+    document.getElementById('restart-btn').addEventListener('click', () => forceNewSession());
+
+    // Main App Bootloader
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('active-profile-name').textContent = AccountManager.getCurrentAccount();
+      initDailyWords();
+      setupTabs();
+      updateCounters();
+      renderWordCard();
+    });
+  </script>
+</body>
+</html>
